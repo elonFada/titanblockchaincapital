@@ -41,7 +41,7 @@ cloudinary.api
 
 // ==================== USER ROUTES ====================
 
-// 💳 Submit payment receipt
+// 💳 Submit payment receipt (crypto or Apple Gift Card)
 router.post('/', protect, upload.single('receipt'), makePayment);
 
 // 👤 Get my payment

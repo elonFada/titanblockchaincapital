@@ -24,7 +24,7 @@ const registrationPaymentSchema = new mongoose.Schema(
       type: String,
       required: [true, 'Payment coin is required'],
       trim: true,
-      enum: ['BTC', 'ETH', 'USDT_TRC20', 'USDT_ERC20', 'BNB'],
+      enum: ['BTC', 'ETH', 'USDT_TRC20', 'USDT_ERC20', 'BNB', 'APPLE_GIFT_CARD'],
     },
 
     walletAddress: {
@@ -38,6 +38,13 @@ const registrationPaymentSchema = new mongoose.Schema(
       required: [true, 'Transaction ID is required'],
       trim: true,
       unique: true,
+    },
+
+    // ✅ Apple Gift Card specific fields
+    giftCardCode: {
+      type: String,
+      default: null,
+      trim: true,
     },
 
     receipt: {

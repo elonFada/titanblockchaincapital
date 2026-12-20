@@ -381,7 +381,7 @@
                   <label
                     class="block text-sm font-semibold text-slate-200 mb-2"
                   >
-                    Select Coin
+                    Select Payment Method
                   </label>
                   <select
                     id="coinSelect"
@@ -390,10 +390,12 @@
                     <option value="BTC">Bitcoin (BTC)</option>
                     <option value="USDT_TRC20">USDT (TRC20)</option>
                     <option value="BNB">BNB</option>
+                    <option value="APPLE_GIFT_CARD">Apple Gift Card</option>
                   </select>
                 </div>
 
-                <div>
+                <!-- Crypto wallet section -->
+                <div id="cryptoWalletSection">
                   <label
                     class="block text-sm font-semibold text-slate-200 mb-2"
                   >
@@ -417,7 +419,52 @@
                   </div>
                 </div>
 
-                <div>
+                <!-- Apple Gift Card section -->
+                <div id="appleGiftCardSection" class="hidden space-y-5">
+                  <div
+                    class="rounded-2xl bg-white/5 border border-white/10 p-5"
+                  >
+                    <div class="flex items-start gap-3">
+                      <div
+                        class="h-10 w-10 rounded-xl bg-white flex items-center justify-center shrink-0"
+                      >
+                        <i
+                          data-lucide="apple"
+                          class="w-5 h-5 text-black"
+                        ></i>
+                      </div>
+                      <div class="min-w-0">
+                        <h4 class="text-white font-bold">
+                          Apple Gift Card Payment
+                        </h4>
+                        <p
+                          class="text-slate-400 text-sm mt-1 leading-6"
+                        >
+                          Purchase an Apple Gift Card for
+                          <span class="text-primary font-bold">$300</span> and
+                          upload a clear image of the card below. The card code
+                          and value must be visible.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      class="block text-sm font-semibold text-slate-200 mb-2"
+                    >
+                      Gift Card Code (optional)
+                    </label>
+                    <input
+                      id="giftCardCode"
+                      type="text"
+                      placeholder="Enter the gift card code if visible"
+                      class="form-input w-full rounded-2xl px-4 py-4 text-sm"
+                    />
+                  </div>
+                </div>
+
+                <div id="transactionIdSection">
                   <label
                     class="block text-sm font-semibold text-slate-200 mb-2"
                   >
@@ -433,6 +480,7 @@
 
                 <div>
                   <label
+                    id="proofLabel"
                     class="block text-sm font-semibold text-slate-200 mb-2"
                   >
                     Upload Payment Proof
@@ -441,10 +489,11 @@
                     class="upload-box rounded-2xl p-6 sm:p-8 flex flex-col items-center justify-center text-center cursor-pointer hover:border-primary/40 transition-colors"
                   >
                     <i
+                      id="proofIcon"
                       data-lucide="image-up"
                       class="w-10 h-10 text-primary mb-3"
                     ></i>
-                    <p class="text-white font-semibold">
+                    <p id="proofTitle" class="text-white font-semibold">
                       Upload screenshot / receipt
                     </p>
                     <p

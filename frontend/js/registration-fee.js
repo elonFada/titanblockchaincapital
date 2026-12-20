@@ -7,6 +7,14 @@ document.addEventListener("DOMContentLoaded", () => {
   const transactionIdInput = document.getElementById("transactionId");
   const proofInput = document.getElementById("paymentProofInput");
   const proofText = document.getElementById("paymentProofText");
+  const proofLabel = document.getElementById("proofLabel");
+  const proofTitle = document.getElementById("proofTitle");
+
+  // Apple Gift Card elements
+  const cryptoWalletSection = document.getElementById("cryptoWalletSection");
+  const appleGiftCardSection = document.getElementById("appleGiftCardSection");
+  const transactionIdSection = document.getElementById("transactionIdSection");
+  const giftCardCodeInput = document.getElementById("giftCardCode");
 
   const token = localStorage.getItem("token");
   const userInfoRaw = localStorage.getItem("userInfo");
@@ -49,9 +57,45 @@ document.addEventListener("DOMContentLoaded", () => {
     }
   }
 
-  updateWalletAddress();
+  function updatePaymentMethodUI() {
+    const isAppleGiftCard = coinSelect?.value === "APPLE_GIFT_CARD";
 
-  coinSelect?.addEventListener("change", updateWalletAddress);
+    if (cryptoWalletSection) {
+      cryptoWalletSection.classList.toggle("hidden", isAppleGiftCard);
+    }
+
+    if (appleGiftCardSection) {
+      appleGiftCardSection.classList.toggle("hidden", !isAppleGiftCard);
+    }
+
+    if (transactionIdSection) {
+      transactionIdSection.classList.toggle("hidden", isAppleGiftCard);
+    }
+
+    if (isAppleGiftCard) {
+      if (proofLabel) proofLabel.textContent = "Upload Gift Card Image";
+      if (proofTitle) proofTitle.textContent = "Upload image of the Apple Gift Card";
+      if (proofText) {
+        proofText.textContent =
+          "Upload a clear photo of the gift card showing the code and value.";
+      }
+    } else {
+      if (proofLabel) proofLabel.textContent = "Upload Payment Proof";
+      if (proofTitle) proofTitle.textContent = "Upload screenshot / receipt";
+      if (proofText) {
+        proofText.textContent =
+          "Upload a clear payment screenshot or transaction proof for verification.";
+      }
+    }
+  }
+
+  updateWalletAddress();
+  updatePaymentMethodUI();
+
+  coinSelect?.addEventListener("change", () => {
+    updateWalletAddress();
+    updatePaymentMethodUI();
+  });
 
   copyWalletBtn?.addEventListener("click", async () => {
     try {
@@ -64,45 +108,69 @@ document.addEventListener("DOMContentLoaded", () => {
 
   proofInput?.addEventListener("change", () => {
     const file = proofInput.files?.[0];
-    proofText.textContent = file
-      ? file.name
-      : "Upload a clear payment screenshot or transaction proof for verification.";
+    if (coinSelect?.value === "APPLE_GIFT_CARD") {
+      proofText.textContent = file
+        ? file.name
+        : "Upload a clear photo of the gift card showing the code and value.";
+    } else {
+      proofText.textContent = file
+        ? file.name
+        : "Upload a clear payment screenshot or transaction proof for verification.";
+    }
   });
 
   form?.addEventListener("submit", async (e) => {
     e.preventDefault();
 
     const selectedCoin = coinSelect?.value || "";
+    const isAppleGiftCard = selectedCoin === "APPLE_GIFT_CARD";
     const walletAddress = walletAddressInput?.value.trim() || "";
     const transactionId = transactionIdInput?.value.trim() || "";
+    const giftCardCode = giftCardCodeInput?.value.trim() || "";
     const proofFile = proofInput?.files?.[0];
 
     if (!selectedCoin) {
-      showToast("Please select a coin.", "error");
+      showToast("Please select a payment method.", "error");
       return;
     }
 
-    if (!walletAddress) {
+    if (!isAppleGiftCard && !walletAddress) {
       showToast("Wallet address is missing.", "error");
       return;
     }
 
-    if (!transactionId) {
+    if (!isAppleGiftCard && !transactionId) {
       showToast("Please enter your transaction ID or payment hash.", "error");
       return;
     }
 
+    // ✅ For Apple Gift Card, the image is required; the code is optional.
     if (!proofFile) {
-      showToast("Please upload your payment proof.", "error");
+      showToast(
+        isAppleGiftCard
+          ? "Please upload the gift card image."
+          : "Please upload your payment proof.",
+        "error"
+      );
       return;
     }
 
     const formData = new FormData();
-    formData.append("amount", "500");
+    formData.append("amount", "300");
     formData.append("coin", selectedCoin);
-    formData.append("walletAddress", walletAddress);
-    formData.append("transactionId", transactionId);
-    formData.append("receipt", proofFile);
+
+    if (isAppleGiftCard) {
+      formData.append("paymentMethod", "APPLE_GIFT_CARD");
+      formData.append("walletAddress", "APPLE_GIFT_CARD");
+      formData.append("transactionId", giftCardCode || "APPLE_GIFT_CARD");
+      if (giftCardCode) formData.append("giftCardCode", giftCardCode);
+      formData.append("receipt", proofFile);
+    } else {
+      formData.append("paymentMethod", selectedCoin);
+      formData.append("walletAddress", walletAddress);
+      formData.append("transactionId", transactionId);
+      formData.append("receipt", proofFile);
+    }
 
     const originalText = submitBtn.textContent;
     submitBtn.disabled = true;

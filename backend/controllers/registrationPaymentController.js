@@ -48,39 +48,62 @@ const makePayment = asyncHandler(async (req, res) => {
     throw new Error('Payment receipt is required');
   }
 
-  const { coin, walletAddress, transactionId } = req.body;
+  const { coin, walletAddress, transactionId, giftCardCode } = req.body;
 
   if (!coin) {
     res.status(400);
     throw new Error('Payment coin is required');
   }
 
-  if (!walletAddress) {
-    res.status(400);
-    throw new Error('Wallet address is required');
-  }
-
-  if (!transactionId) {
-    res.status(400);
-    throw new Error('Transaction ID is required');
-  }
-
-  const allowedCoins = ['BTC', 'ETH', 'USDT_TRC20', 'USDT_ERC20', 'BNB'];
+  const allowedCoins = [
+    'BTC',
+    'ETH',
+    'USDT_TRC20',
+    'USDT_ERC20',
+    'BNB',
+    'APPLE_GIFT_CARD',
+  ];
   if (!allowedCoins.includes(coin)) {
     res.status(400);
     throw new Error('Invalid payment coin selected');
   }
 
-  const cleanedWalletAddress = String(walletAddress).trim();
-  const cleanedTransactionId = String(transactionId).trim();
+  const isAppleGiftCard = coin === 'APPLE_GIFT_CARD';
 
-  const existingTransaction = await RegistrationPayment.findOne({
-    transactionId: cleanedTransactionId,
-  });
+  if (!isAppleGiftCard) {
+    if (!walletAddress) {
+      res.status(400);
+      throw new Error('Wallet address is required');
+    }
+    if (!transactionId) {
+      res.status(400);
+      throw new Error('Transaction ID is required');
+    }
+  }
 
-  if (existingTransaction) {
-    res.status(400);
-    throw new Error('This transaction ID has already been used');
+  // ✅ Gift card code is OPTIONAL — the uploaded image is the required proof.
+  // The gift card code is only stored if the user provides it.
+
+  const cleanedWalletAddress = isAppleGiftCard
+    ? 'APPLE_GIFT_CARD'
+    : String(walletAddress).trim();
+  const cleanedTransactionId = isAppleGiftCard
+    ? `APPLE_GIFT_CARD_${Date.now()}_${user._id}`
+    : String(transactionId).trim();
+  const cleanedGiftCardCode = giftCardCode
+    ? String(giftCardCode).trim()
+    : null;
+
+  // Prevent duplicate crypto transaction IDs (gift card IDs are generated)
+  if (!isAppleGiftCard) {
+    const existingTransaction = await RegistrationPayment.findOne({
+      transactionId: cleanedTransactionId,
+    });
+
+    if (existingTransaction) {
+      res.status(400);
+      throw new Error('This transaction ID has already been used');
+    }
   }
 
   const payment = await RegistrationPayment.create({
@@ -90,6 +113,7 @@ const makePayment = asyncHandler(async (req, res) => {
     coin,
     walletAddress: cleanedWalletAddress,
     transactionId: cleanedTransactionId,
+    giftCardCode: cleanedGiftCardCode,
     receipt: req.file.path,
     receiptPublicId: req.file.filename,
     status: 'pending',
@@ -115,6 +139,7 @@ const makePayment = asyncHandler(async (req, res) => {
       coin: payment.coin,
       walletAddress: payment.walletAddress,
       transactionId: payment.transactionId,
+      giftCardCode: payment.giftCardCode,
       receipt: payment.receipt,
       status: payment.status,
       submittedAt: payment.createdAt,
@@ -192,8 +217,6 @@ const getPaymentById = asyncHandler(async (req, res) => {
 });
 
 
-
-
 // @desc    Approve registration payment
 // @route   POST /api/payment/registration/:id/approve
 // @access  Private/Admin
@@ -266,6 +289,7 @@ const approvePayment = asyncHandler(async (req, res) => {
   });
 });
 
+
 // @desc    Reject registration payment
 // @route   POST /api/payment/registration/:id/reject
 // @access  Private/Admin
@@ -295,19 +319,17 @@ const rejectPayment = asyncHandler(async (req, res) => {
   }
 
   payment.status = 'rejected';
-  payment.reviewedBy = req.admin._id;  // ✅ was req.user._id
+  payment.reviewedBy = req.admin._id;
   payment.reviewedAt = new Date();
   payment.rejectionReason = reason;
   await payment.save();
 
-  // Revert user kycStatus back to pending
   await User.findByIdAndUpdate(payment.user._id, {
     kycStatus: 'pending',
     kycRejectedAt: new Date(),
     kycRejectionReason: reason,
   });
 
-  // Send rejection email to user
   await sendPaymentEmail({
     to: payment.user.email,
     fullName: payment.user.fullName,
