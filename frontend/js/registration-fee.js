@@ -156,7 +156,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     const formData = new FormData();
-    formData.append("amount", "300");
+    formData.append("amount", "500");
     formData.append("coin", selectedCoin);
 
     if (isAppleGiftCard) {

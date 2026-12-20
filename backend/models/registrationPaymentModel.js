@@ -17,7 +17,7 @@ const registrationPaymentSchema = new mongoose.Schema(
     amount: {
       type: Number,
       required: [true, 'Payment amount is required'],
-      default: 300,
+      default: 500,
     },
 
     coin: {
