@@ -9,7 +9,9 @@ document.addEventListener("DOMContentLoaded", async () => {
   const verifiedUsersCount = document.getElementById("verifiedUsersCount");
   const pendingUsersCount = document.getElementById("pendingUsersCount");
 
-  const paymentRequestsTableBody = document.getElementById("paymentRequestsTableBody");
+  const paymentRequestsTableBody = document.getElementById(
+    "paymentRequestsTableBody"
+  );
   const allUsersTableBody = document.getElementById("allUsersTableBody");
 
   let allPayments = [];
@@ -98,6 +100,54 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  function formatPaymentMethod(coin) {
+    if (coin === "APPLE_GIFT_CARD") return "Apple Gift Card";
+    if (coin === "USDT_TRC20") return "USDT (TRC20)";
+    if (coin === "USDT_ERC20") return "USDT (ERC20)";
+    return coin || "—";
+  }
+
+  function buildGiftCardCodeBlock(payment) {
+    if (payment.coin !== "APPLE_GIFT_CARD") return "";
+
+    const code = payment.giftCardCode;
+
+    if (!code) {
+      return `
+        <div class="mt-2 inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-white/5 border border-white/10 text-xs text-slate-400 italic">
+          Gift card code not provided
+        </div>
+      `;
+    }
+
+    return `
+      <div class="mt-2 flex items-center gap-2 min-w-0">
+        <div class="flex items-center gap-2 min-w-0 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/20 min-w-0">
+          <i data-lucide="gift" class="w-3.5 h-3.5 text-primary shrink-0"></i>
+          <span class="text-primary text-xs font-bold uppercase tracking-wider shrink-0">
+            Code:
+          </span>
+          <span
+            class="block truncate font-mono text-sm text-white max-w-[160px]"
+            title="${escapeHtml(code)}"
+          >
+            ${escapeHtml(code)}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          class="copy-giftcard-btn inline-flex items-center justify-center h-9 w-9 rounded-xl border border-primary/30 bg-primary/10 hover:bg-primary/20 text-primary transition-all shrink-0"
+          data-giftcard-code="${escapeHtml(code)}"
+          title="Copy gift card code"
+          aria-label="Copy gift card code"
+        >
+          <i data-lucide="copy" class="w-4 h-4"></i>
+        </button>
+      </div>
+    `;
+  }
+
   function buildPaymentRow(payment) {
     const user = payment.user || {};
     const proofUrl = payment.receipt || "#";
@@ -107,6 +157,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       <tr>
         <td class="py-4 pr-4">
           <p class="text-white font-bold">${escapeHtml(user.fullName || "Unknown User")}</p>
+          <p class="text-xs text-slate-500 mt-1">${escapeHtml(formatPaymentMethod(payment.coin))}</p>
         </td>
 
         <td class="py-4 pr-4 text-slate-300">
@@ -114,14 +165,17 @@ document.addEventListener("DOMContentLoaded", async () => {
         </td>
 
         <td class="py-4 pr-4">
-          <a
-            href="${escapeHtml(proofUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="text-blue-400 underline text-sm font-semibold"
-          >
-            View Proof
-          </a>
+          <div class="flex flex-col items-start">
+            <a
+              href="${escapeHtml(proofUrl)}"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-blue-400 underline text-sm font-semibold"
+            >
+              View Proof
+            </a>
+            ${buildGiftCardCodeBlock(payment)}
+          </div>
         </td>
 
         <td class="py-4">
@@ -196,21 +250,38 @@ document.addEventListener("DOMContentLoaded", async () => {
   }
 
   function bindCopyButtons() {
-  document.querySelectorAll(".copy-wallet-btn").forEach((button) => {
-    button.addEventListener("click", async () => {
-      const walletAddress = button.getAttribute("data-wallet-address");
-      if (!walletAddress) return;
+    document.querySelectorAll(".copy-wallet-btn").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const walletAddress = button.getAttribute("data-wallet-address");
+        if (!walletAddress) return;
 
-      try {
-        await navigator.clipboard.writeText(walletAddress);
-        showToast("Wallet address copied successfully.", "success");
-      } catch (error) {
-        console.error("Failed to copy wallet address:", error);
-        showToast("Unable to copy wallet address.", "error");
-      }
+        try {
+          await navigator.clipboard.writeText(walletAddress);
+          showToast("Wallet address copied successfully.", "success");
+        } catch (error) {
+          console.error("Failed to copy wallet address:", error);
+          showToast("Unable to copy wallet address.", "error");
+        }
+      });
     });
-  });
-}
+  }
+
+  function bindGiftCardCopyButtons() {
+    document.querySelectorAll(".copy-giftcard-btn").forEach((button) => {
+      button.addEventListener("click", async () => {
+        const code = button.getAttribute("data-giftcard-code");
+        if (!code) return;
+
+        try {
+          await navigator.clipboard.writeText(code);
+          showToast("Gift card code copied successfully.", "success");
+        } catch (error) {
+          console.error("Failed to copy gift card code:", error);
+          showToast("Unable to copy gift card code.", "error");
+        }
+      });
+    });
+  }
 
   function renderCounts(users) {
     const verified = users.filter((user) => user.kycStatus === "verified").length;
@@ -229,6 +300,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         user.fullName,
         user.email,
         payment._id,
+        payment.coin,
+        payment.giftCardCode,
       ]
         .filter(Boolean)
         .join(" ")
@@ -285,6 +358,7 @@ document.addEventListener("DOMContentLoaded", async () => {
 
     bindActionButtons();
     bindCopyButtons();
+    bindGiftCardCopyButtons();
     lucide.createIcons();
   }
 
